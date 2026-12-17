@@ -21,7 +21,7 @@ export const STELLAR_PROOF_PURPOSES: string[] = Object.values(
   STELLAR_PROOF_PURPOSE,
 );
 
-const CHALLENGE_TTL_MS = 5 * 60 * 1000;
+export const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const SIGNED_MESSAGE_PREFIX = 'Stellar Signed Message:\n';
 
 export function buildChallengeMessage(
