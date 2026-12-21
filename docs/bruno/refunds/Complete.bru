@@ -1,0 +1,13 @@
+meta {
+  name: Complete
+  type: http
+}
+
+patch {
+  url: {{baseUrl}}/v1/refunds/{{id}}/complete
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
