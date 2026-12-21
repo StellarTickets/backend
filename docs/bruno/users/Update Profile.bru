@@ -1,0 +1,20 @@
+meta {
+  name: Update Profile
+  type: http
+}
+
+patch {
+  url: {{baseUrl}}/v1/users/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Launch Night"
+  }
+}

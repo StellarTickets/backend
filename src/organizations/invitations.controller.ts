@@ -1,4 +1,12 @@
-import { Body, Controller, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { EmailVerifiedGuard } from '../auth/guards/email-verified.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -18,6 +26,18 @@ export class InvitationsController {
     @Body() dto: AcceptInvitationDto,
   ) {
     return this.invitationsService.accept(user.userId, dto.token);
+  }
+
+  /** Invitations of an organization (OWNER/ADMIN). `?pending=true` lists only open invites. */
+  @Get(':id/invitations')
+  list(
+    @CurrentUser() user: CurrentUserPayload,
+    @Param('id') id: string,
+    @Query('pending') pending?: string,
+  ) {
+    return this.invitationsService.list(user.userId, id, {
+      pendingOnly: pending === 'true',
+    });
   }
 
   @Post(':id/invitations')

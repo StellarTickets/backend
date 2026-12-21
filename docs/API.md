@@ -360,6 +360,41 @@ Clears `deletedAt` (members only). Returns the row.
 curl -s -X POST "$API/v1/organizations/2c7e4a10-5b6d-4f8e-9a1b-3c4d5e6f7a8b/restore" -H "Authorization: Bearer $TOKEN"
 ```
 
+### `GET /v1/organizations/:id/invitations`
+
+Lists the organization's invitations, newest first (`OWNER`/`ADMIN` only).
+Token hashes are never returned. Each row has a derived `status`: `ACCEPTED`
+once accepted, otherwise `EXPIRED` after `expiresAt`, otherwise `PENDING`.
+
+| query | rules |
+|---|---|
+| `pending` | optional; `true` lists only open (not accepted, not expired) invites |
+
+```bash
+curl -s "$API/v1/organizations/2c7e4a10-5b6d-4f8e-9a1b-3c4d5e6f7a8b/invitations?pending=true" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+```json
+[
+  {
+    "id": "7a1c3e5f-2b4d-4c6e-8f0a-1b2c3d4e5f6a",
+    "organizationId": "2c7e4a10-5b6d-4f8e-9a1b-3c4d5e6f7a8b",
+    "email": "grace@example.com",
+    "role": "ADMIN",
+    "invitedById": "5e2b9f0c-1a3d-4b7e-8f9a-0c1d2e3f4a5b",
+    "expiresAt": "2026-10-25T12:00:00.000Z",
+    "acceptedAt": null,
+    "acceptedById": null,
+    "createdAt": "2026-10-18T12:00:00.000Z",
+    "status": "PENDING"
+  }
+]
+```
+
+`403` when the caller isn't an `OWNER`/`ADMIN`, `404` when the organization is
+missing or soft-deleted.
+
 ### `POST /v1/organizations/:id/invitations`
 
 Invites an email address to join the organization (`OWNER`/`ADMIN` only).

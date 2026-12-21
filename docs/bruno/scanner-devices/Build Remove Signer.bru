@@ -1,0 +1,13 @@
+meta {
+  name: Build Remove Signer
+  type: http
+}
+
+post {
+  url: {{baseUrl}}/v1/events/{{eventId}}/scanner-devices/{{deviceId}}/remove-signer
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

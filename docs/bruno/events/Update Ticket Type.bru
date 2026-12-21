@@ -1,0 +1,20 @@
+meta {
+  name: Update Ticket Type
+  type: http
+}
+
+patch {
+  url: {{baseUrl}}/v1/events/{{eventId}}/ticket-types/{{ticketTypeId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "quantityTotal": 1
+  }
+}
