@@ -1,6 +1,6 @@
 # Docs index
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) — module layout, the non-custodial write path, and sequence diagrams for the ticket lifecycle
+- [ARCHITECTURE.md](ARCHITECTURE.md) — module layout, the non-custodial write path, and sequence diagrams for event publishing and the ticket lifecycle
 - [ADR-0004: Discounts reach the chain](adr/0004-discounts-reach-the-chain.md) — why promo code discounts are enforced by the contract, not the API (ADR index: [adr/README.md](adr/README.md))
 - [API.md](API.md) — every endpoint with request fields, curl and response examples
 - [DATABASE.md](DATABASE.md) — schema and migrations
@@ -11,7 +11,7 @@
 - [AUTHENTICATION.md](AUTHENTICATION.md) — JWT and password hashing
 - [NON_CUSTODIAL.md](NON_CUSTODIAL.md) — why the build/sign/submit pattern exists
 - [VALIDATION.md](VALIDATION.md) — DTO validation approach
-- [ERROR_HANDLING.md](ERROR_HANDLING.md) — exception handling
+- [ERROR_HANDLING.md](ERROR_HANDLING.md) — exception handling, and a troubleshooting guide for common Soroban errors (`txTOO_LATE`, `TierPriceNotSet`, RPC timeouts) with every contract error code
 - [OBSERVABILITY.md](OBSERVABILITY.md) — logging/metrics gaps
 - [RATE_LIMITING.md](RATE_LIMITING.md) — scan rate limits, memory vs Redis storage
 - [CACHING.md](CACHING.md) — HTTP cache headers and the memory/Redis application cache
@@ -19,7 +19,7 @@
 - [SCHEDULER.md](SCHEDULER.md) — cron jobs and the `SCHEDULER_ENABLED` switch
 - [RESALE_EXPIRY.md](RESALE_EXPIRY.md) — resale listing expiry, the listing cap, price history and its limitations
 - [REFUNDS.md](REFUNDS.md) — primary-sale refund rules, eligibility, and completion lifecycle
-- [bruno/README.md](bruno/README.md) — generated Bruno API collection, including the refunds requests
+- [bruno/README.md](bruno/README.md) — generated Bruno API collection, including the refunds, batch-issue and organization invitation requests
 - [../ROADMAP.md](../ROADMAP.md) — status of planned and shipped features
 - [CORS.md](CORS.md) — allowed origins
 - [CONFIGURATION.md](CONFIGURATION.md) — environment variables

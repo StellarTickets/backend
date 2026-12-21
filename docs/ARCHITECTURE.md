@@ -24,6 +24,87 @@ No other module calls Soroban RPC directly — they all go through
 `StellarService`, which keeps the "we never hold a key" invariant in
 one place.
 
+## Publishing an event
+
+An event is created as a `DRAFT` row in Postgres. Publishing registers it on
+the ticketing contract with `create_event`. The organization's Stellar
+account is the transaction source, so the organizer's wallet signs. The API
+reserves the event's on-chain id *before* building, so a retried or abandoned
+publish can never register the event twice.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Wallet as Organizer wallet
+    participant Client
+    participant API as API (EventsService)
+    participant Postgres
+    participant Stellar as StellarService
+    participant RPC as Soroban RPC
+
+    Client->>API: POST /v1/events/:eventId/publish
+    API->>Postgres: load event + organization
+    API->>API: assert membership, status DRAFT, no confirmed or live reservation
+    API->>Postgres: count ticket types (409 if none)
+    alt event already holds a chainEventId (abandoned reservation)
+        API->>Postgres: reuse it, stamp chainEventIdReservedAt
+    else no id yet
+        API->>Postgres: random 48-bit chainEventId + chainEventIdReservedAt (unique, retried on collision)
+    end
+    API->>Stellar: buildCreateEventTx(organizer, chainEventId, name, category, resale cap, royalty, startsAt)
+    Stellar->>RPC: getAccount(organizer)
+    Stellar->>RPC: prepareTransaction(create_event call)
+    RPC-->>Stellar: simulated envelope with footprint and fee
+    Stellar-->>API: unsigned XDR (valid TRANSACTION_BUILD_TIMEOUT_SECONDS)
+    API-->>Client: 201 unsignedXdr
+    Client->>Wallet: sign envelope
+    Wallet-->>Client: signedXdr
+    Client->>API: POST /v1/events/:eventId/confirm-publish (signedXdr)
+    API->>API: re-check membership, status DRAFT (409 otherwise), chainEventId reserved
+    API->>Stellar: submitSignedTransaction(signedXdr)
+    Stellar->>RPC: sendTransaction
+    loop until SUCCESS / FAILED, up to TRANSACTION_POLL_TIMEOUT_SECONDS
+        Stellar->>RPC: getTransaction(hash)
+    end
+    RPC-->>Stellar: SUCCESS
+    Stellar-->>API: txHash
+    API->>Stellar: getEvent(chainEventId)
+    Stellar->>RPC: simulate get_event (read-only)
+    RPC-->>Stellar: on-chain event
+    API->>API: on-chain eventId and organizer must match the reservation (400 otherwise)
+    API->>Postgres: status PUBLISHED, publishedTxHash
+    API->>API: audit event.publish, invalidate event cache
+    API-->>Client: 201 Event (PUBLISHED)
+```
+
+What each step protects:
+
+- **Reservation.** The id is reserved before the envelope is built. While the
+  reservation is younger than the envelope's time-bound
+  (`TRANSACTION_BUILD_TIMEOUT_SECONDS`), a second publish is refused (#381),
+  so two envelopes for one event can't be in flight. Once it has expired, the
+  same id is reused rather than replaced. The contract rejects a second
+  `create_event` for one id (`EventAlreadyExists`), so reuse can never
+  register the event twice.
+- **Ticket types first.** The count check runs before an id is reserved, so a
+  rejected publish burns nothing.
+- **Confirm re-checks.** `confirm-publish` refuses any event that is no longer
+  `DRAFT` *before* relaying (#382), so a stale signed envelope cannot send a
+  second `create_event` or rewrite a published event's status.
+- **`getEvent` check.** After `SUCCESS` the API reads the event back from the
+  contract and compares the id and organizer with the reservation. Postgres
+  is only marked `PUBLISHED` when they match, so a signed envelope for a
+  different event cannot publish this one.
+- **Failure paths.** A rejected submission, an on-chain failure or a poll
+  timeout leaves the event `DRAFT` with its reservation. The organizer
+  publishes again once the time-bound has passed, and the same id is reused.
+  See the troubleshooting section of [ERROR_HANDLING.md](ERROR_HANDLING.md)
+  for `txTOO_LATE` and timeouts.
+- **Unpublish** (`POST /v1/events/:eventId/unpublish`) is refused once tickets
+  exist. It clears `chainEventId` and `publishedTxHash` (#562). The old
+  on-chain event stays on the contract; publishing again reserves a new id
+  and registers a new on-chain event.
+
 ## Ticket lifecycle
 
 The diagrams below trace each ticket action through the same
