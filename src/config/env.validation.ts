@@ -89,6 +89,58 @@ class EnvironmentVariables {
   @IsOptional()
   CACHE_TTL_SECONDS?: number;
 
+  /// Most entries the in-memory cache holds before evicting the oldest.
+  /// Only used when CACHE_DRIVER=memory. Default 10000. See docs/CACHING.md.
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  CACHE_MAX_ENTRIES?: number;
+
+  /// Scans allowed per client within SCAN_RATE_LIMIT_WINDOW_MS on the ticket
+  /// verification endpoints. Default 10. See docs/RATE_LIMITING.md.
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  SCAN_RATE_LIMIT_MAX?: number;
+
+  /// Window, in milliseconds, for SCAN_RATE_LIMIT_MAX. Default 60000.
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  SCAN_RATE_LIMIT_WINDOW_MS?: number;
+
+  /// Most recipients in one POST /tickets/issue-batch request. Default 50.
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  ISSUE_BATCH_MAX_SIZE?: number;
+
+  /// How long a rotating QR token (GET /tickets/:ticketId/qr-token) is valid,
+  /// in seconds. Default 30. See docs/API.md.
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  QR_TOKEN_TTL_SECONDS?: number;
+
+  /// Extra grace, in seconds, after a QR token expires, for scanners whose
+  /// clock runs behind. Default 5.
+  @IsInt()
+  @Min(0)
+  @IsOptional()
+  QR_TOKEN_CLOCK_SKEW_SECONDS?: number;
+
+  /// Sponsors attendee transactions with a platform fee bump. Off unless
+  /// 'true' (any case). See docs/FEATURE_FLAGS.md.
+  @Matches(/^(true|false)$/i)
+  @IsOptional()
+  FEATURE_FEE_BUMP?: string;
+
+  /// Runs the chain event indexer. Off unless 'true' (any case). See
+  /// docs/FEATURE_FLAGS.md.
+  @Matches(/^(true|false)$/i)
+  @IsOptional()
+  FEATURE_INDEXER?: string;
+
   /// Enables the BullMQ-backed outbound webhook queue. Kept as the literal
   /// strings 'true'/'false' (like the feature flags) because implicit
   /// conversion would turn the string 'false' into boolean true. Off unless
