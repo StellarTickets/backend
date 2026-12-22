@@ -3,6 +3,7 @@ import { Keypair } from '@stellar/stellar-sdk';
 import { createHash } from 'crypto';
 import {
   buildChallengeMessage,
+  CHALLENGE_TTL_MS,
   consumeStellarProof,
   issueStellarChallenge,
   CHALLENGE_TTL_MS,
@@ -77,6 +78,20 @@ describe('stellar-proof (#595 / #596)', () => {
   });
 
   describe('issueStellarChallenge', () => {
+    it('sets expiresAt to exactly CHALLENGE_TTL_MS from now (#796)', async () => {
+      const before = Date.now();
+      const { expiresAt } = await issueStellarChallenge(
+        asPrisma(),
+        'user-1',
+        purpose,
+        owner.publicKey(),
+      );
+      const after = Date.now();
+      const ttl = expiresAt.getTime();
+      expect(ttl).toBeGreaterThanOrEqual(before + CHALLENGE_TTL_MS);
+      expect(ttl).toBeLessThanOrEqual(after + CHALLENGE_TTL_MS);
+    });
+
     it('stores a nonce bound to user, purpose and key, and returns the message to sign', async () => {
       const { message, expiresAt } = await issueStellarChallenge(
         asPrisma(),
@@ -167,6 +182,24 @@ describe('stellar-proof (#595 / #596)', () => {
           sign(owner, 'anything'),
         ),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('rejects an expired challenge: findMany returns empty when expiresAt filter excludes it (#796)', async () => {
+      // Simulate the DB returning no rows because the challenge's expiresAt < now
+      prisma.stellarChallenge.findMany.mockResolvedValue([]);
+      const nonce = 'b'.repeat(64);
+      const message = buildChallengeMessage(purpose, owner.publicKey(), nonce);
+
+      await expect(
+        consumeStellarProof(
+          asPrisma(),
+          'user-1',
+          purpose,
+          owner.publicKey(),
+          sign(owner, message),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.stellarChallenge.updateMany).not.toHaveBeenCalled();
     });
 
     it('rejects a replay: the challenge is already consumed by a concurrent request', async () => {
