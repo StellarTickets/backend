@@ -30,4 +30,28 @@ describe('ResaleListingsQueryDto', () => {
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'limit')).toBe(true);
   });
+
+  it('accepts numeric event and price filters', async () => {
+    const dto = plainToInstance(ResaleListingsQueryDto, {
+      eventId: '42',
+      minPrice: '100',
+      maxPrice: '500',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+    expect(dto).toMatchObject({
+      eventId: '42',
+      minPrice: '100',
+      maxPrice: '500',
+    });
+  });
+
+  it.each([
+    ['eventId', 'not-a-number'],
+    ['minPrice', 'cheap'],
+    ['maxPrice', '12.5'],
+  ])('rejects a non-numeric %s', async (property, value) => {
+    const dto = plainToInstance(ResaleListingsQueryDto, { [property]: value });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === property)).toBe(true);
+  });
 });

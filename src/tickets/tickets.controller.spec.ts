@@ -165,13 +165,47 @@ describe('TicketsController', () => {
       expect(service.findActiveResaleListings).toHaveBeenLastCalledWith(
         'c1',
         5,
+        undefined,
+        undefined,
+        undefined,
       );
 
       await http().get('/tickets/resale').set(AUTH).expect(200);
       expect(service.findActiveResaleListings).toHaveBeenLastCalledWith(
         undefined,
         20,
+        undefined,
+        undefined,
+        undefined,
       );
+    });
+
+    it('GET /resale forwards event and price filters', async () => {
+      service.findActiveResaleListings.mockResolvedValue({ items: [] });
+      await http()
+        .get('/tickets/resale')
+        .query({ eventId: '42', minPrice: '100', maxPrice: '500' })
+        .set(AUTH)
+        .expect(200);
+      expect(service.findActiveResaleListings).toHaveBeenLastCalledWith(
+        undefined,
+        20,
+        '42',
+        '100',
+        '500',
+      );
+    });
+
+    it.each([
+      ['eventId', 'abc'],
+      ['minPrice', 'cheap'],
+      ['maxPrice', '12.5'],
+    ])('GET /resale rejects non-numeric %s', async (param, value) => {
+      await http()
+        .get('/tickets/resale')
+        .query({ [param]: value })
+        .set(AUTH)
+        .expect(400);
     });
 
     it.each([{ limit: 0 }, { limit: 101 }, { limit: 'abc' }])(

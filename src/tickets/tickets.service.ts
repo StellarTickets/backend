@@ -1472,9 +1472,24 @@ export class TicketsService {
     });
   }
 
-  async findActiveResaleListings(cursor?: string, limit = 20) {
+  async findActiveResaleListings(
+    cursor?: string,
+    limit = 20,
+    eventId?: string,
+    minPrice?: string,
+    maxPrice?: string,
+  ) {
     const take = Math.min(Math.max(limit, 1), 100);
     const cursorFilter = cursor ? this.resaleCursorWhere(cursor) : undefined;
+    const priceFilter =
+      minPrice !== undefined || maxPrice !== undefined
+        ? {
+            price: {
+              ...(minPrice !== undefined ? { gte: BigInt(minPrice) } : {}),
+              ...(maxPrice !== undefined ? { lte: BigInt(maxPrice) } : {}),
+            },
+          }
+        : undefined;
 
     const now = new Date();
     const rows = await this.prisma.resaleListing.findMany({
@@ -1490,10 +1505,14 @@ export class TicketsService {
             status: EventStatus.PUBLISHED,
             deletedAt: null,
             startsAt: { gt: now },
+            ...(eventId !== undefined
+              ? { chainEventId: BigInt(eventId) }
+              : {}),
           },
         },
         AND: [
           { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+          ...(priceFilter ? [priceFilter] : []),
           ...(cursorFilter ? [cursorFilter] : []),
         ],
       },
