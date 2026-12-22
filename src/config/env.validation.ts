@@ -278,6 +278,13 @@ class EnvironmentVariables {
   @IsOptional()
   FEE_BUMP_MAX_FEE_STROOPS?: number;
 
+  /// Maximum recipients allowed in one organizer-authorized ticket issuance batch. Default 35.
+  @IsInt()
+  @Min(1)
+  @Max(35)
+  @IsOptional()
+  ISSUE_BATCH_MAX_SIZE?: number;
+
   /// Outbound email notification provider: `log` (console logging) or `smtp` (real delivery). Defaults to `log` in development/test and `smtp` in production.
   @IsIn(['log', 'smtp'])
   @IsOptional()
