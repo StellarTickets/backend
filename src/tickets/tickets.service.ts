@@ -193,7 +193,7 @@ export class TicketsService {
 
   /**
    * #133 — Builds one `issue_ticket` transaction envelope per recipient in
-   * `recipients`, up to `ISSUE_BATCH_MAX_SIZE` at once (default 50).
+   * `recipients`, up to `ISSUE_BATCH_MAX_SIZE` at once (default 35).
    *
    * The batch is processed optimistically: each recipient is attempted
    * independently, so a failure for one (e.g. seat conflict, user not found)
@@ -210,7 +210,7 @@ export class TicketsService {
     ticketTypeId: string,
     recipients: Array<{ toUserId: string; toPublicKey: string; seat?: string }>,
   ) {
-    const maxBatchSize = this.config?.get<number>('ISSUE_BATCH_MAX_SIZE') ?? 50;
+    const maxBatchSize = this.config?.get<number>('ISSUE_BATCH_MAX_SIZE') ?? 35;
     if (recipients.length > maxBatchSize) {
       throw new BadRequestException(
         `Batch size exceeds the maximum of ${maxBatchSize} recipients`,
