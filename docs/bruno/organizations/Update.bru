@@ -1,0 +1,27 @@
+meta {
+  name: Update
+  type: http
+}
+
+patch {
+  url: {{baseUrl}}/v1/organizations/{{id}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Launch Night",
+    "industry": "CONCERTS",
+    "stellarAccount": "{{publicKey}}",
+    "stellarAccountSignature": "string",
+    "logoUrl": "https://example.com/webhook",
+    "websiteUrl": "https://example.com/webhook",
+    "defaultMaxResaleMultiplierBps": 10000,
+    "defaultRoyaltyBps": 0
+  }
+}

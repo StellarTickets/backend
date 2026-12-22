@@ -131,6 +131,14 @@ Supported SMTP variables:
 | `RATE_LIMIT_STORE` | `memory \| redis` | optional | `memory` | yes | Where rate-limit counters live. `memory` (default) is per-process; `redis` shares them across instances. See docs/RATE_LIMITING.md.
 | `CACHE_DRIVER` | `memory \| redis` | optional | `memory` | yes | Where cached entries live. `memory` (default) is per-process; `redis` shares them across instances. See docs/CACHING.md.
 | `CACHE_TTL_SECONDS` | integer | optional | `60` \* | yes | Default time-to-live, in seconds, for entries written by the response cache interceptor on public event listings. Default 60. See docs/CACHING.md.
+| `CACHE_MAX_ENTRIES` | integer | optional | `10000` \* | yes | Most entries the in-memory cache holds before evicting the oldest. Only used when CACHE_DRIVER=memory. Default 10000. See docs/CACHING.md.
+| `SCAN_RATE_LIMIT_MAX` | integer | optional | `10` | yes | Scans allowed per client within SCAN_RATE_LIMIT_WINDOW_MS on the ticket verification endpoints. Default 10. See docs/RATE_LIMITING.md.
+| `SCAN_RATE_LIMIT_WINDOW_MS` | integer | optional | `60000` | yes | Window, in milliseconds, for SCAN_RATE_LIMIT_MAX. Default 60000.
+| `ISSUE_BATCH_MAX_SIZE` | integer | optional | `50` | yes | Most recipients in one POST /tickets/issue-batch request. Default 50.
+| `QR_TOKEN_TTL_SECONDS` | integer | optional | `30` | yes | How long a rotating QR token (GET /tickets/:ticketId/qr-token) is valid, in seconds. Default 30. See docs/API.md.
+| `QR_TOKEN_CLOCK_SKEW_SECONDS` | integer | optional | `5` | yes | Extra grace, in seconds, after a QR token expires, for scanners whose clock runs behind. Default 5.
+| `FEATURE_FEE_BUMP` | — | optional | `false` | yes | Sponsors attendee transactions with a platform fee bump. Off unless 'true' (any case). See docs/FEATURE_FLAGS.md.
+| `FEATURE_INDEXER` | — | optional | `false` | yes | Runs the chain event indexer. Off unless 'true' (any case). See docs/FEATURE_FLAGS.md.
 | `WEBHOOK_QUEUE_ENABLED` | `true \| false` | optional | `false` | yes | Enables the BullMQ-backed outbound webhook queue. Kept as the literal strings 'true'/'false' (like the feature flags) because implicit conversion would turn the string 'false' into boolean true. Off unless 'true'. See docs/WEBHOOKS.md.
 | `WEBHOOK_QUEUE_ATTEMPTS` | integer | optional | `5` \* | yes | Total delivery attempts per webhook, the first included. Default 5.
 | `WEBHOOK_QUEUE_BACKOFF_MS` | integer | optional | `5000` \* | yes | Delay before the first webhook retry, doubling on each further retry. Default 5000.
@@ -159,6 +167,7 @@ Supported SMTP variables:
 | `PENDING_TX_RETENTION_MINUTES` | integer | optional | `60` | yes | How long a PendingTx row (build-transaction intent) stays valid before it's considered expired and eligible for cleanup.
 | `PENDING_TX_CLEANUP_INTERVAL_MINUTES` | integer | optional | `15` | yes | How often the PendingTx cleanup job runs, in minutes.
 | `TICKET_RECONCILIATION_INTERVAL_MINUTES` | integer | optional | `60` \* | yes | How often to compare cached ticket statuses with `verify_ticket`, in minutes. Defaults to 60.
+| `INDEXER_POLL_INTERVAL_SECONDS` | integer | optional | `30` \* | yes | #530 — how often the chain event indexer polls `getEvents`, in seconds. Only used when `FEATURE_INDEXER=true`. Defaults to 30.
 | `IDEMPOTENCY_KEY_TTL_MINUTES` | integer | optional | `15` | yes | How long a cached response for an Idempotency-Key stays valid, in minutes, before a repeated key is treated as a new request.
 | `FEE_BUMP_MAX_FEE_STROOPS` | integer | optional | `100000` \* | yes | Ceiling, in stroops, on the platform-paid fee for one sponsored attendee transaction when FEATURE_FEE_BUMP is on. Default 100000 (0.01 XLM).
 | `EMAIL_PROVIDER` | `log \| smtp` | optional | `log` | yes | Outbound email notification provider: `log` (console logging) or `smtp` (real delivery). Defaults to `log` in development/test and `smtp` in production.
@@ -172,7 +181,6 @@ Supported SMTP variables:
 | `SCAN_RATE_LIMIT_WINDOW_MS` | integer | optional | `60000` | **no** | Length of the scan rate-limit window, in milliseconds.
 | `FEATURE_FEE_BUMP` | boolean (string) | optional | `false` | **no** | Experimental: enable the fee-bump path. Off unless exactly 'true'. See docs/FEATURE_FLAGS.md.
 | `FEATURE_INDEXER` | boolean (string) | optional | `false` | **no** | Experimental: enable the chain indexer. Off unless exactly 'true'. See docs/FEATURE_FLAGS.md.
-| `INDEXER_POLL_INTERVAL_SECONDS` | integer | optional | `30` \* | yes | #530 — how often the chain event indexer polls `getEvents`, in seconds. Only used when `FEATURE_INDEXER=true`. Defaults to 30.
 | `ISSUE_BATCH_MAX_SIZE` | integer | optional | `50` | **no** | Maximum number of recipients in a single POST /tickets/issue-batch request.
 | `QR_TOKEN_TTL_SECONDS` | integer | optional | `30` | **no** | How long a rotating QR token from GET /tickets/:ticketId/qr-token stays valid, in seconds.
 | `QR_TOKEN_CLOCK_SKEW_SECONDS` | integer | optional | `5` | **no** | Extra grace, in seconds, after a rotating QR token expires, for scanners whose clock runs behind.

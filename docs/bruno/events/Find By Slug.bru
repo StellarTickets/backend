@@ -5,4 +5,9 @@ meta {
 
 get {
   url: {{baseUrl}}/v1/events/slug/{{slug}}
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
 }

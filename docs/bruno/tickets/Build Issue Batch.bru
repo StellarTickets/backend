@@ -1,0 +1,27 @@
+meta {
+  name: Build Issue Batch
+  type: http
+}
+
+post {
+  url: {{baseUrl}}/v1/tickets/issue-batch
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "ticketTypeId": "00000000-0000-4000-8000-000000000000",
+    "recipients": [
+      {
+        "toUserId": "00000000-0000-4000-8000-000000000000",
+        "toPublicKey": "{{publicKey}}",
+        "seat": "string"
+      }
+    ]
+  }
+}

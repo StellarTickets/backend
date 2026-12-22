@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { validate } from './env.validation';
 
 function validConfig(overrides: Record<string, unknown> = {}) {
@@ -22,6 +24,34 @@ function validConfig(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+// #688: every variable validated at boot is in .env.example and vice versa,
+// so the example cannot lag behind env.validation.ts again.
+describe('.env.example stays in sync with env.validation.ts', () => {
+  const root = join(__dirname, '..', '..');
+  const validated = new Set(
+    [
+      ...readFileSync(join(__dirname, 'env.validation.ts'), 'utf8').matchAll(
+        /^ {2}([A-Z][A-Z0-9_]+)[!?]:/gm,
+      ),
+    ].map((m) => m[1]),
+  );
+  const example = new Set(
+    [
+      ...readFileSync(join(root, '.env.example'), 'utf8').matchAll(
+        /^#? ?([A-Z][A-Z0-9_]+)=/gm,
+      ),
+    ].map((m) => m[1]),
+  );
+
+  it('lists every validated variable in .env.example (commented out when optional)', () => {
+    expect([...validated].filter((k) => !example.has(k))).toEqual([]);
+  });
+
+  it('validates every variable .env.example documents', () => {
+    expect([...example].filter((k) => !validated.has(k))).toEqual([]);
+  });
+});
 
 describe('env.validate', () => {
   it('accepts a fully populated, well-formed config', () => {
@@ -214,6 +244,33 @@ describe('env.validate', () => {
     expect(() =>
       validate(validConfig({ OTEL_TRACING_ENABLED: 'yes' })),
     ).toThrow();
+  });
+
+  it('accepts and bounds the scan, batch, QR and cache limits (#688)', () => {
+    expect(() =>
+      validate(
+        validConfig({
+          SCAN_RATE_LIMIT_MAX: '10',
+          SCAN_RATE_LIMIT_WINDOW_MS: '60000',
+          ISSUE_BATCH_MAX_SIZE: '50',
+          QR_TOKEN_TTL_SECONDS: '30',
+          QR_TOKEN_CLOCK_SKEW_SECONDS: '0',
+          CACHE_MAX_ENTRIES: '10000',
+          FEATURE_FEE_BUMP: 'TRUE',
+          FEATURE_INDEXER: 'false',
+        }),
+      ),
+    ).not.toThrow();
+    for (const overrides of [
+      { SCAN_RATE_LIMIT_MAX: '0' },
+      { ISSUE_BATCH_MAX_SIZE: 'fifty' },
+      { QR_TOKEN_TTL_SECONDS: '0' },
+      { QR_TOKEN_CLOCK_SKEW_SECONDS: '-1' },
+      { CACHE_MAX_ENTRIES: '0' },
+      { FEATURE_INDEXER: 'yes' },
+    ]) {
+      expect(() => validate(validConfig(overrides))).toThrow();
+    }
   });
 
   it('rejects a missing required field', () => {

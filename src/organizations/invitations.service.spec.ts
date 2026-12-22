@@ -20,6 +20,7 @@ describe('InvitationsService', () => {
     organizationInvitation: {
       create: jest.Mock;
       findUnique: jest.Mock;
+      findMany: jest.Mock;
       updateMany: jest.Mock;
     };
     organizationMember: {
@@ -40,6 +41,7 @@ describe('InvitationsService', () => {
       organizationInvitation: {
         create: jest.fn(),
         findUnique: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       organizationMember: {
@@ -110,6 +112,56 @@ describe('InvitationsService', () => {
         service.create('user-1', 'org-1', { email: 'new@example.com' }),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(prisma.organizationInvitation.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('list', () => {
+    it('requires OWNER/ADMIN, never selects the token hash, and derives the status', async () => {
+      const future = new Date(Date.now() + 60_000);
+      const past = new Date(Date.now() - 60_000);
+      prisma.organizationInvitation.findMany.mockResolvedValue([
+        { id: 'a', acceptedAt: null, expiresAt: future },
+        { id: 'b', acceptedAt: past, expiresAt: future },
+        { id: 'c', acceptedAt: null, expiresAt: past },
+      ]);
+
+      const result = await service.list('user-1', 'org-1');
+
+      expect(organizations.assertRole).toHaveBeenCalledWith('org-1', 'user-1', [
+        'OWNER',
+        'ADMIN',
+      ]);
+      expect(prisma.organizationInvitation.findMany).toHaveBeenCalledWith({
+        where: { organizationId: 'org-1' },
+        orderBy: { createdAt: 'desc' },
+        omit: { tokenHash: true },
+      });
+      expect(result.map((i) => [i.id, i.status])).toEqual([
+        ['a', 'PENDING'],
+        ['b', 'ACCEPTED'],
+        ['c', 'EXPIRED'],
+      ]);
+    });
+
+    it('filters to open invites with pendingOnly', async () => {
+      await service.list('user-1', 'org-1', { pendingOnly: true });
+      const [[query]] = prisma.organizationInvitation.findMany.mock.calls as [
+        [{ where: { expiresAt: { gt: unknown } } }],
+      ];
+      const where = query.where;
+      expect(where).toMatchObject({
+        organizationId: 'org-1',
+        acceptedAt: null,
+      });
+      expect(where.expiresAt.gt).toBeInstanceOf(Date);
+    });
+
+    it('propagates a role rejection without reading invites', async () => {
+      organizations.assertRole.mockRejectedValue(new ForbiddenException());
+      await expect(service.list('user-1', 'org-1')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(prisma.organizationInvitation.findMany).not.toHaveBeenCalled();
     });
   });
 

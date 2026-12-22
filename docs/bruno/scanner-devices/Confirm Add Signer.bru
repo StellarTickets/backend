@@ -1,0 +1,14 @@
+meta {
+  name: Confirm Add Signer
+  type: http
+}
+
+post {
+  url: {{baseUrl}}/v1/events/{{eventId}}/scanner-devices/{{deviceId}}/confirm-signer
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

@@ -40,6 +40,23 @@ eligibility and lifecycle details.
 | `POST /v1/refunds` | [`refunds/Create.bru`](refunds/Create.bru) | Body `{ "ticketId": "<uuid>" }`. Creates a `PENDING` refund for an eligible ticket; rejects used, already-refunded, or post-start non-revoked tickets with `400`. |
 | `PATCH /v1/refunds/:id/complete` | [`refunds/Complete.bru`](refunds/Complete.bru) | Set `id` to the refund UUID. Marks the refund `COMPLETED` and records `completedAt`. |
 
+## Batch issuing
+
+| Request | `.bru` file | Notes |
+|---|---|---|
+| `POST /v1/tickets/issue-batch` | [`tickets/Build Issue Batch.bru`](tickets/Build%20Issue%20Batch.bru) | Caller must be a member of the event's organization. Body `{ "ticketTypeId": "<uuid>", "recipients": [{ "toUserId" \| "toPublicKey", "seat"? }] }`, up to `ISSUE_BATCH_MAX_SIZE` recipients (default 50). Returns one unsigned `issue_ticket` envelope per recipient; sign each and send it to `tickets/Confirm Issue.bru`. |
+
+## Organization invitations
+
+Set `id` to the organization UUID. Both requests need an `OWNER` or `ADMIN`
+of that organization.
+
+| Request | `.bru` file | Notes |
+|---|---|---|
+| `GET /v1/organizations/:id/invitations` | [`organizations-invitations/List.bru`](organizations-invitations/List.bru) | Lists invites newest first, each with a derived `status` (`PENDING`, `ACCEPTED`, `EXPIRED`). Add `?pending=true` to list only open invites. Token hashes are never returned. |
+| `POST /v1/organizations/:id/invitations` | [`organizations-invitations/Create.bru`](organizations-invitations/Create.bru) | Body `{ "email", "role"? }`. Returns the raw invite `token` once. |
+| `POST /v1/organizations/invitations/accept` | [`organizations-invitations/Accept.bru`](organizations-invitations/Accept.bru) | Body `{ "token" }`, as the invited user. |
+
 ## Regenerating
 
 ```bash

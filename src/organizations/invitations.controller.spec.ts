@@ -12,7 +12,7 @@ import { InvitationsService } from './invitations.service';
 
 describe('InvitationsController', () => {
   let app: INestApplication;
-  const service = { create: jest.fn(), accept: jest.fn() };
+  const service = { create: jest.fn(), accept: jest.fn(), list: jest.fn() };
 
   beforeAll(async () => {
     app = await createControllerApp({
@@ -29,6 +29,32 @@ describe('InvitationsController', () => {
     ['/organizations/invitations/accept'],
   ])('rejects unauthenticated POST %s', async (url) => {
     await request(server(app)).post(url).expect(401);
+  });
+
+  it('rejects unauthenticated GET /:id/invitations', async () => {
+    await request(server(app))
+      .get('/organizations/org-1/invitations')
+      .expect(401);
+  });
+
+  it('GET /:id/invitations lists invites, optionally only pending ones', async () => {
+    service.list.mockResolvedValue([{ id: 'inv-1', status: 'PENDING' }]);
+    const res = await request(server(app))
+      .get('/organizations/org-1/invitations?pending=true')
+      .set(AUTH)
+      .expect(200);
+    expect(service.list).toHaveBeenCalledWith(TEST_USER.userId, 'org-1', {
+      pendingOnly: true,
+    });
+    expect(res.body).toEqual([{ id: 'inv-1', status: 'PENDING' }]);
+
+    await request(server(app))
+      .get('/organizations/org-1/invitations')
+      .set(AUTH)
+      .expect(200);
+    expect(service.list).toHaveBeenLastCalledWith(TEST_USER.userId, 'org-1', {
+      pendingOnly: false,
+    });
   });
 
   it('POST /:id/invitations normalizes the email and defaults the role', async () => {

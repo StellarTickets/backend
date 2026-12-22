@@ -68,6 +68,42 @@ export class InvitationsService {
   }
 
   /**
+   * Invitations of an organization, newest first (OWNER/ADMIN only). The
+   * token hash is never returned; `status` is derived: `ACCEPTED`, `EXPIRED`
+   * or `PENDING`. Pass `pendingOnly` to hide accepted and expired invites.
+   */
+  async list(
+    userId: string,
+    organizationId: string,
+    options: { pendingOnly?: boolean } = {},
+  ) {
+    await this.organizations.findOne(organizationId);
+    await this.organizations.assertRole(organizationId, userId, [
+      OrgMemberRole.OWNER,
+      OrgMemberRole.ADMIN,
+    ]);
+    const now = new Date();
+    const invitations = await this.prisma.organizationInvitation.findMany({
+      where: {
+        organizationId,
+        ...(options.pendingOnly
+          ? { acceptedAt: null, expiresAt: { gt: now } }
+          : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+      omit: { tokenHash: true },
+    });
+    return invitations.map((invitation) => ({
+      ...invitation,
+      status: invitation.acceptedAt
+        ? ('ACCEPTED' as const)
+        : invitation.expiresAt <= now
+          ? ('EXPIRED' as const)
+          : ('PENDING' as const),
+    }));
+  }
+
+  /**
    * Accepts an invite on behalf of the signed-in user, whose email must match
    * the invite's. Creates the `OrganizationMember` and promotes an ATTENDEE to
    * ORGANIZER. `410` once the invite has expired.

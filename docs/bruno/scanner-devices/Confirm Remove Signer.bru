@@ -1,0 +1,14 @@
+meta {
+  name: Confirm Remove Signer
+  type: http
+}
+
+post {
+  url: {{baseUrl}}/v1/events/{{eventId}}/scanner-devices/{{deviceId}}/confirm-remove-signer
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
