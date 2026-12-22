@@ -1794,6 +1794,31 @@ describe('TicketsService', () => {
   });
 
   describe('findActiveResaleListings', () => {
+    it('applies event and inclusive price filters', async () => {
+      prisma.resaleListing.findMany.mockResolvedValue([]);
+
+      await service.findActiveResaleListings(
+        undefined,
+        10,
+        '42',
+        '100',
+        '500',
+      );
+
+      expect(prisma.resaleListing.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            ticket: expect.objectContaining({
+              event: expect.objectContaining({ chainEventId: 42n }),
+            }),
+            AND: expect.arrayContaining([
+              { price: { gte: 100n, lte: 500n } },
+            ]),
+          }),
+        }),
+      );
+    });
+
     it('returns a cursor page with stable createdAt+id ordering', async () => {
       const newer = {
         id: 'listing-2',

@@ -75,6 +75,9 @@ export class TicketsController {
     return this.ticketsService.findActiveResaleListings(
       query.cursor,
       query.limit,
+      query.eventId,
+      query.minPrice,
+      query.maxPrice,
     );
   }
 
